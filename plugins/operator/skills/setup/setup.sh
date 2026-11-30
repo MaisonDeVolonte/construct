@@ -72,6 +72,7 @@ AUDIT_DIR=".construct/operator/setup/audit"
 # the lenses sit one folder over in skills/: resolve from this file before any cd, since BASH_SOURCE
 # arrives relative and cwd holds no plugins/operator/ once installed from a marketplace
 HERE=$(cd "$(dirname "${BASH_SOURCE[0]}")" 2>/dev/null && pwd || true)
+SHARED=$(cd "$HERE/../../shared" 2>/dev/null && pwd || true)
 
 # fixed and complete: a lens flag here would run a sibling's sidecar under this skill's artifact,
 # filing a narrower report than `/operator:<lens>` under a heading that claims the whole stack
@@ -325,7 +326,7 @@ if [ "$AUDIT" -eq 1 ]; then
   mkdir -p "$TMPROOT"
   FINDINGS=$(mktemp "$TMPROOT/suiteaudit-findings.XXXXXX")
   SCRATCH=$(mktemp -d "$TMPROOT/suiteaudit-scratch.XXXXXX")
-  cleanup() { st=$?; if [ "$st" -eq 0 ]; then bash "${TMPROOT%/tmp}/plugins/operator/shared/clean-tmp.sh" suiteaudit; fi; }
+  cleanup() { st=$?; if [ "$st" -eq 0 ]; then bash "$SHARED/clean-tmp.sh" suiteaudit; fi; }
   trap cleanup EXIT
 
   SUITE_START=$SECONDS

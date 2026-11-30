@@ -35,6 +35,7 @@ case " $* " in *" --test "*) echo "test: ok"; exit 0;; esac
 # the hook sits beside this file, not beside the repo under test: resolve it before any cd, since
 # BASH_SOURCE arrives relative and would follow that cd to somewhere it does not exist
 HERE=$(cd "$(dirname "${BASH_SOURCE[0]}")" 2>/dev/null && pwd || true)
+SHARED=$(cd "$HERE/../../shared" 2>/dev/null && pwd || true)
 HOOKS="$HERE/../../hooks/pretooluse"
 if [ ! -d "$HOOKS" ]; then echo "fatal: no plugins/operator/hooks/pretooluse/ reachable" >&2; exit 1; fi
 if ! command -v jq >/dev/null 2>&1; then echo "fatal: jq is required and not installed" >&2; exit 1; fi
@@ -93,7 +94,7 @@ TMPTAG=$(basename "${BASH_SOURCE[0]}" .sh)
 mkdir -p "$TMPROOT"
 FINDINGS=$(mktemp "$TMPROOT/$TMPTAG-findings.XXXXXX")
 SCRATCH=$(mktemp -d "$TMPROOT/$TMPTAG-scratch.XXXXXX")
-cleanup() { st=$?; if [ "$KEEP" -eq 0 ] && [ "$st" -eq 0 ]; then bash "${TMPROOT%/tmp}/plugins/operator/shared/clean-tmp.sh" "$TMPTAG"; fi; }
+cleanup() { st=$?; if [ "$KEEP" -eq 0 ] && [ "$st" -eq 0 ]; then bash "$SHARED/clean-tmp.sh" "$TMPTAG"; fi; }
 trap cleanup EXIT
 
 err()  { printf 'ERROR|%s|%s|%s|%s\n' "$1" "$2" "$3" "$4" >> "$FINDINGS"; }

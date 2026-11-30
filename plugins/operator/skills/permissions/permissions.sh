@@ -35,6 +35,7 @@ case " $* " in *" --test "*) echo "test: ok"; exit 0;; esac
 # the corpus and the hook sit beside this file, not beside the repo being scanned: resolve them
 # before anything cds to a repo root, since BASH_SOURCE arrives relative and would follow that cd
 HERE=$(cd "$(dirname "${BASH_SOURCE[0]}")" 2>/dev/null && pwd || true)
+SHARED=$(cd "$HERE/../../shared" 2>/dev/null && pwd || true)
 CORPUS="$HERE/../../shared/corpus.tsv"
 HOOKS="$HERE/../../hooks/pretooluse"
 if [ ! -f "$CORPUS" ]; then echo "fatal: no audit/shared/corpus.tsv reachable" >&2; exit 1; fi
@@ -67,7 +68,7 @@ mkdir -p "$TMPROOT"
 FINDINGS=$(mktemp "$TMPROOT/$TMPTAG-findings.XXXXXX")
 SCRATCH=$(mktemp -d "$TMPROOT/$TMPTAG-scratch.XXXXXX")
 # a failed run leaves scratch behind to read; a clean run sweeps every stale pair unless kept
-cleanup() { st=$?; if [ "$KEEP" -eq 0 ] && [ "$st" -eq 0 ]; then bash "${TMPROOT%/tmp}/plugins/operator/shared/clean-tmp.sh" "$TMPTAG"; fi; }
+cleanup() { st=$?; if [ "$KEEP" -eq 0 ] && [ "$st" -eq 0 ]; then bash "$SHARED/clean-tmp.sh" "$TMPTAG"; fi; }
 trap cleanup EXIT
 
 err()  { printf 'ERROR|%s|%s|%s\n' "$1" "$2" "$3" >> "$FINDINGS"; }

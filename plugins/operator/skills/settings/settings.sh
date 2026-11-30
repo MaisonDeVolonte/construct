@@ -51,7 +51,9 @@ if [ ! -f "$SHARED/secrets.sh" ]; then
 
 # resolved from this file, never from the repo being audited: cwd holds no plugins/operator/ once
 # the plugin is installed from a marketplace
-TEMPLATES=${CLAUDE_PLUGIN_ROOT:-$(cd "$HERE/../.." 2>/dev/null && pwd || true)}/settings
+PLUGIN=${CLAUDE_PLUGIN_ROOT:-$(cd "$HERE/../.." 2>/dev/null && pwd || true)}
+TEMPLATES=$PLUGIN/settings
+HOOKS=$PLUGIN/hooks/pretooluse
 
 ADVANCED=0
 EMIT=()
@@ -78,7 +80,7 @@ TMPROOT="$ROOT/tmp"
 mkdir -p "$TMPROOT"
 FINDINGS=$(mktemp "$TMPROOT/settingsaudit-findings.XXXXXX")
 SCRATCH=$(mktemp -d "$TMPROOT/settingsaudit-scratch.XXXXXX")
-cleanup() { st=$?; if [ "$st" -eq 0 ]; then bash "${TMPROOT%/tmp}/plugins/operator/shared/clean-tmp.sh" settingsaudit; fi; }
+cleanup() { st=$?; if [ "$st" -eq 0 ]; then bash "$SHARED/clean-tmp.sh" settingsaudit; fi; }
 trap cleanup EXIT
 
 err()  { printf 'ERROR|%s|%s|%s\n' "$1" "$2" "$3" >> "$FINDINGS"; }
@@ -399,8 +401,8 @@ check_hygiene() {
 check_coverage() {
   local scope json doc section mirrored missing stale plus
   for scope in managed user project local; do
-    json="$ROOT/plugins/operator/settings/settings.$scope.json"
-    doc="$ROOT/plugins/operator/settings/settings.$scope.md"
+    json="$TEMPLATES/settings.$scope.json"
+    doc="$TEMPLATES/settings.$scope.md"
     if [ ! -f "$json" ]; then continue; fi
     if [ ! -f "$doc" ]; then
       err coverage "$scope" "no settings.$scope.md; every scope file needs its reasoning"
@@ -420,7 +422,7 @@ check_coverage() {
         | grep -cE '^> mirrors [a-z]+, plus' || true)
       jq -r ".permissions.${section}[]?" "$json" | sort -u > "$SCRATCH/$scope.$section"
       jq -r ".permissions.${section}[]?" \
-        "$ROOT/plugins/operator/settings/settings.$mirrored.json" 2>/dev/null | sort -u \
+        "$TEMPLATES/settings.$mirrored.json" 2>/dev/null | sort -u \
         > "$SCRATCH/$mirrored.$section.ref"
       cat "$SCRATCH/$mirrored.$section.ref" >> "$SCRATCH/$scope.mirrored"
       # "mirrors x" asserts the sets match; "mirrors x, plus" asserts x is contained, no more
@@ -477,7 +479,7 @@ check_guard() {
     | select(test("plugins/(operator/(settings|hooks)|\\*\\*)"))] | length' "$project")
   # the hook is the layer a settings edit cannot switch off, so report it as its own finding
   hooked=0
-  if grep -q 'plugins/operator/settings\|/hooks' "$ROOT/plugins/operator/hooks/pretooluse/block-protected-paths.sh" 2>/dev/null; then
+  if grep -q 'plugins/operator/settings\|/hooks' "$HOOKS/block-protected-paths.sh" 2>/dev/null; then
     hooked=1
   fi
   if [ "$guarded" -eq 0 ] && [ "$hooked" -eq 0 ]; then
@@ -526,7 +528,7 @@ check_probes() {
   local verdict
   # the hook is the failover the deny list leans on, so replay one string it has to refuse
   verdict=$(jq -n --arg c "git push --force origin main" '{tool_input:{command:$c}}' \
-    | bash "$ROOT/plugins/operator/hooks/pretooluse/block-destructive-git.sh" 2>/dev/null || true)
+    | bash "$HOOKS/block-destructive-git.sh" 2>/dev/null || true)
   if printf '%s' "$verdict" | grep -q '"permissionDecision"'; then
     pass probe force-push "the hook denies it, as the failover intends"
   else

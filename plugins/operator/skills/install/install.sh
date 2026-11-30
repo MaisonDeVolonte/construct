@@ -35,6 +35,9 @@ case " $* " in *" --test "*) echo "test: ok"; exit 0;; esac
 # ==============
 command -v jq >/dev/null 2>&1 || { echo "fatal: jq is required" >&2; exit 1; }
 
+# the tmp sweep sits beside this file, not in the repo being scanned: resolve it before the cd
+SHARED=$(cd "$(dirname "${BASH_SOURCE[0]}")/../../shared" 2>/dev/null && pwd || true)
+
 QUICK=0
 STRICT=0
 KEEP=0
@@ -66,7 +69,7 @@ mkdir -p "$TMPROOT"
 FINDINGS=$(mktemp "$TMPROOT/$TMPTAG-findings.XXXXXX")
 SCRATCH=$(mktemp -d "$TMPROOT/$TMPTAG-scratch.XXXXXX")
 # a failed run leaves scratch behind to read; a clean run sweeps every stale pair unless kept
-cleanup() { st=$?; if [ "$KEEP" -eq 0 ] && [ "$st" -eq 0 ]; then bash "${TMPROOT%/tmp}/plugins/operator/shared/clean-tmp.sh" "$TMPTAG"; fi; }
+cleanup() { st=$?; if [ "$KEEP" -eq 0 ] && [ "$st" -eq 0 ]; then bash "$SHARED/clean-tmp.sh" "$TMPTAG"; fi; }
 trap cleanup EXIT
 
 # a finding leads with its kind rather than its plugin, so the artifact stays greppable by kind

@@ -31,6 +31,9 @@ case " $* " in *" --help "*|*" -h "*) echo "help: requested"; exit 0;; esac
 # the @see paths and the tool guards statically, so nothing here runs a step of the skill
 case " $* " in *" --test "*) echo "test: ok"; exit 0;; esac
 
+# the tmp sweep sits beside this file, not in the repo being scanned: resolve it before the cd
+SHARED=$(cd "$(dirname "${BASH_SOURCE[0]}")/../../shared" 2>/dev/null && pwd || true)
+
 if ! git rev-parse --is-inside-work-tree >/dev/null 2>&1; then
   echo "fatal: not a git repository" >&2; exit 1; fi
 cd "$(git rev-parse --show-toplevel)"
@@ -96,7 +99,7 @@ case " $ALL_EXT " in *" $EXT "*) GRADED=1;; esac
 TMPROOT="$(git rev-parse --show-toplevel 2>/dev/null || pwd)/tmp"
 mkdir -p "$TMPROOT"
 FINDINGS=$(mktemp "$TMPROOT/code-findings.XXXXXX")
-cleanup() { st=$?; if [ "$st" -eq 0 ]; then bash "${TMPROOT%/tmp}/plugins/retardify/shared/clean-tmp.sh" code; fi; }
+cleanup() { st=$?; if [ "$st" -eq 0 ]; then bash "$SHARED/clean-tmp.sh" code; fi; }
 trap cleanup EXIT
 
 err()  { printf 'ERROR|%s|%s|%s\n' "$1" "$2" "$3" >> "$FINDINGS"; }

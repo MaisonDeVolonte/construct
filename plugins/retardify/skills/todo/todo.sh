@@ -42,6 +42,9 @@ else
   if ! git rev-parse --is-inside-work-tree >/dev/null 2>&1; then
     echo "fatal: not a git repository" >&2; exit 1; fi
 
+  # the tmp sweep sits beside this file, not in the repo being scanned: resolve it before the cd
+  SHARED=$(cd "$(dirname "${BASH_SOURCE[0]}")/../../shared" 2>/dev/null && pwd || true)
+
   # scan from the repo root so every reference resolves regardless of the invocation dir
   cd "$(git rev-parse --show-toplevel)"
 
@@ -67,7 +70,7 @@ else
   # findings collect here as "category: detail" lines; this is report-only, so the run never fails
   FINDINGS=$(mktemp "$TMPROOT/$TMPTAG-findings.XXXXXX")
   # a failed run leaves scratch behind to read; a clean run sweeps every stale pair unless kept
-  cleanup() { st=$?; if [ "$KEEP" -eq 0 ] && [ "$st" -eq 0 ]; then bash "${TMPROOT%/tmp}/plugins/retardify/shared/clean-tmp.sh" "$TMPTAG"; fi; }
+  cleanup() { st=$?; if [ "$KEEP" -eq 0 ] && [ "$st" -eq 0 ]; then bash "$SHARED/clean-tmp.sh" "$TMPTAG"; fi; }
   trap cleanup EXIT
 
   # dirs never worth scanning: dependencies, build output, generated code and gitignored scratch
@@ -201,7 +204,7 @@ else
   THREADS_CUT=0
   THREADS_FILE=$(mktemp "$TMPROOT/$TMPTAG-threads.XXXXXX")
   # the findings trap already owns cleanup; extend it rather than replacing it
-  cleanup() { st=$?; if [ "$KEEP" -eq 0 ] && [ "$st" -eq 0 ]; then bash "${TMPROOT%/tmp}/plugins/retardify/shared/clean-tmp.sh" "$TMPTAG"; fi; }
+  cleanup() { st=$?; if [ "$KEEP" -eq 0 ] && [ "$st" -eq 0 ]; then bash "$SHARED/clean-tmp.sh" "$TMPTAG"; fi; }
 
   # injected context arrives as a user turn, so a hook payload or a skill preamble reads as a
   # prompt; these four openers are that noise and nothing an operative typed
@@ -379,7 +382,7 @@ mkdir -p "$TMPROOT"
 # sort numerically; joining it to the path first sorts 121 above 31. the run fails on ERROR only
 FINDINGS=$(mktemp "$TMPROOT/$TMPTAG-findings.XXXXXX")
 # a failed run leaves scratch behind to read; a clean run sweeps every stale pair unless kept
-cleanup() { st=$?; if [ "$KEEP" -eq 0 ] && [ "$st" -eq 0 ]; then bash "${TMPROOT%/tmp}/plugins/retardify/shared/clean-tmp.sh" "$TMPTAG"; fi; }
+cleanup() { st=$?; if [ "$KEEP" -eq 0 ] && [ "$st" -eq 0 ]; then bash "$SHARED/clean-tmp.sh" "$TMPTAG"; fi; }
 trap cleanup EXIT
 
 err()  { printf 'ERROR|%s|%s|%s|%s\n' "$1" "$2" "$3" "$4" >> "$FINDINGS"; }
