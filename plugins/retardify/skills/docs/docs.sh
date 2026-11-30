@@ -151,7 +151,7 @@ FINDINGS=$(mktemp "$TMPROOT/docs-findings.XXXXXX")
 HEADINGS=$(mktemp "$TMPROOT/docs-headings.XXXXXX")
 SLUGS=$(mktemp "$TMPROOT/docs-slugs.XXXXXX")
 SHOWN=$(mktemp "$TMPROOT/docs-shown.XXXXXX")
-cleanup() { st=$?; if [ "$st" -eq 0 ]; then bash "$ROOT/plugins/retardify/shared/clean-tmp.sh" docs; fi; }
+cleanup() { st=$?; if [ "$st" -eq 0 ]; then bash "$SHARED/clean-tmp.sh" docs; fi; }
 trap cleanup EXIT
 
 # `readme` names README.md in whichever case the repo spelled it, from where the user stood first
