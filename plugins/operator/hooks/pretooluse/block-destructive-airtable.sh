@@ -1,85 +1,90 @@
 #!/bin/bash
-# =========================================================================
-# @file block-destructive-airtable.sh - denies airtable updates and deletes
-# =========================================================================
+# ===================================================================
+# @file block-destructive-airtable.sh - sorts airtable MCP tool calls
+# ===================================================================
 # @description
-# - fires before a Bash call runs: judges only command strings that name an airtable host
-# - denies a DELETE, PUT or PATCH method anywhere in the string, literal or variable
-# - denies the flags that imply or hide a method: -T, -K, --variable, --expand-*, an override header
-# - denies a method flag whose value is not a plain GET, POST or HEAD, such as a quote-split one
-# - denies inline code that sends one: requests.delete(, method: 'PATCH', request('PUT'
-# - GET and POST pass: reads, and creating bases, tables and fields
-# - a host the string never names literally ($H, `cmd`) passes unseen; the pat still limits it
-# - a script's own requests never reach this check; block-untracked-exec and the pat cover them
-# - silent (exit 0) for everything else, so ordinary work never pays more than one grep
+# - fires before an airtable MCP tool runs: judges the tool's name, never a Bash string
+# - `never` is denied: any `delete_` tool, a new base, the secrets list, and automations
+# - `backed` is denied unless a sealed backup of that base and table is under 60 minutes old
+# - `backed` covers any `update_` or `publish_` tool, and `revert_action`
+# - `free` passes in silence: reads, creates, and any tool on no list
+# - never prompts: every verdict is a pass or an exit 2, so bypass mode changes nothing
+# - a backup is a `MANIFEST.json` that `/airbender:backup` seals; this file only reads one
+# - `--tiers <names>` prints the tier of each name, so ci and the skills read the rules from here
+# - a server whose name lacks `airtable` never reaches this file; hooks.json decides that
 # - self-contained on purpose: a manual install copies this one file and registers it
-# @see plugins/operator/hooks/hooks.json, plugins/operator/hooks/pretooluse/block-destructive-git.sh
+# @see plugins/operator/hooks/hooks.json
 
 command -v jq >/dev/null 2>&1 || { echo "block-destructive-airtable: jq missing, refusing to run unguarded" >&2; exit 2; }
 
-CMD=$(jq -r '.tool_input.command // .toolInput.command // empty')
+# how long a sealed backup opens the backed tier, in seconds
+FRESH_SECONDS=3600
 
-# nothing to inspect
-[ -z "$CMD" ] && exit 0
-
-deny() {
-  jq -n --arg reason "$1" '{
-    hookSpecificOutput: {
-      hookEventName: "PreToolUse",
-      permissionDecision: "deny",
-      permissionDecisionReason: $reason
-    }
-  }'
-  exit 0
+# the five tools denied by name; every other `never` tool is caught by its `delete_` prefix
+tier_of() {
+  case "$1" in
+    create_base|list_secrets) echo never;;
+    create_automation|update_automation|test_automation_webhook_trigger) echo never;;
+    delete_*) echo never;;
+    update_*|publish_*|revert_action) echo backed;;
+    *) echo free;;
+  esac
 }
 
-# only strings naming airtable are judged
-printf '%s' "$CMD" | grep -Eiq 'airtable\.com' || exit 0
-
-M='([Dd][Ee][Ll][Ee][Tt][Ee]|[Pp][Uu][Tt]|[Pp][Aa][Tt][Cc][Hh])'
-
-# explicit method, quoted or not: -X DELETE, -sSX PUT, --request=DELETE, wget --method=PATCH
-if printf '%s' "$CMD" | grep -Eq "(^|[[:space:]])(-[A-Za-z]*X|--request|--method)[[:space:]=]*[\"']?${M}([^A-Za-z]|\$)"; then
-  deny "blocked by block-destructive-airtable: DELETE, PUT or PATCH against airtable. run it yourself if you really mean to."
+# ── TIERS ─── the rules as data, for ci and for /airbender:permissions ───────────────────────────
+if [ "${1:-}" = "--tiers" ]; then
+  shift
+  for name in "$@"; do printf '%s\t%s\n' "$(tier_of "$name")" "$name"; done
+  exit 0
 fi
 
-# a method this check cannot read: -X "\$M", -X \`cmd\`
-if printf '%s' "$CMD" | grep -Eq "(^|[[:space:]])(-[A-Za-z]*X|--request|--method)[[:space:]=]*[\"']?[\$\`]"; then
-  deny "blocked by block-destructive-airtable: a variable request method against airtable. run it yourself if you really mean to."
+deny() { echo "blocked by block-destructive-airtable: $1" >&2; exit 2; }
+
+INPUT=$(cat)
+NAME=$(printf '%s' "$INPUT" | jq -r '.tool_name // .toolName // empty' 2>/dev/null) \
+  || deny "the hook input is not json, so the call cannot be judged."
+
+# only airtable MCP tools are judged; anything else was matched by mistake and is not this file's
+printf '%s' "$NAME" | grep -Eq '^mcp__.*[Aa]irtable.*__' || exit 0
+
+# the tool is the text after the last double underscore, whatever the server is called
+TOOL="${NAME##*__}"
+TIER=$(tier_of "$TOOL")
+
+[ "$TIER" = "free" ] && exit 0
+
+if [ "$TIER" = "never" ]; then
+  deny "$TOOL is never run by an agent. do it yourself in airtable if you really mean to."
 fi
 
-# httpie and xh take the method as a bare word: http PATCH url
-if printf '%s' "$CMD" | grep -Eq "(^|[[:space:]])(http|https|xh|xhs)[[:space:]]+${M}([[:space:]]|\$)"; then
-  deny "blocked by block-destructive-airtable: DELETE, PUT or PATCH against airtable. run it yourself if you really mean to."
+# ── BACKED ─── an overwrite passes only behind a fresh, sealed backup of what it touches ────────
+BASE=$(printf '%s' "$INPUT" | jq -r '(.tool_input // .toolInput // {}) | .baseId // empty')
+TABLE=$(printf '%s' "$INPUT" | jq -r '(.tool_input // .toolInput // {}) | .tableId // empty')
+
+# an id is checked by shape, since it becomes part of a path below
+printf '%s' "$BASE" | grep -Eq '^app[A-Za-z0-9]+$' \
+  || deny "$TOOL overwrites data and names no base id, so no backup can be matched to it."
+if [ -n "$TABLE" ]; then
+  printf '%s' "$TABLE" | grep -Eq '^tbl[A-Za-z0-9]+$' \
+    || deny "$TOOL names its table by something other than a tbl id, so no backup can be matched."
 fi
 
-# any other method value is denied, so a quote-split -X D"ELETE" cannot pass as unreadable
-if printf '%s' "$CMD" | grep -oE "(^|[[:space:]])(-[A-Za-z]*X|--request|--method)[[:space:]=]*[^[:space:]]*" \
-   | grep -Eivq "(X|--request|--method)[[:space:]=]*[\"']?(GET|POST|HEAD)[\"']?\$"; then
-  deny "blocked by block-destructive-airtable: a request method that is not a plain GET, POST or HEAD. run it yourself if you really mean to."
-fi
+ROOT="${CLAUDE_PROJECT_DIR:-$(printf '%s' "$INPUT" | jq -r '.cwd // empty')}"
+[ -n "$ROOT" ] || ROOT="$PWD"
+NOW=$(date +%s)
 
-# inline code: requests.delete(, axios.patch(, fetch(url, {method: 'DELETE'}), request('PUT', url)
-if printf '%s' "$CMD" | grep -Eiq "\.(delete|put|patch)[[:space:]]*\(" \
-   || printf '%s' "$CMD" | grep -Eiq "method[\"']?[[:space:]]*[:=][[:space:]]*[\"']?(delete|put|patch)([^A-Za-z]|\$)" \
-   || printf '%s' "$CMD" | grep -Eiq "request[[:space:]]*\([[:space:]]*[\"'](delete|put|patch)[\"']"; then
-  deny "blocked by block-destructive-airtable: inline code sending DELETE, PUT or PATCH to airtable. run it yourself if you really mean to."
-fi
+# any sealed manifest for this base counts, so two tables backed up apart both stay open
+for manifest in "$ROOT"/.construct/airbender/backup/*/"$BASE"/MANIFEST.json; do
+  [ -f "$manifest" ] || continue
+  # a seal time in the future is not trusted, and one past the window is stale
+  jq -e --arg base "$BASE" --arg table "$TABLE" --argjson now "$NOW" --argjson fresh "$FRESH_SECONDS" '
+    (.base_id == $base)
+    and ((.sealed_at | type) == "number")
+    and (.sealed_at <= $now)
+    and (($now - .sealed_at) < $fresh)
+    and ($table == "" or ((.tables // {}) | has($table)))
+  ' "$manifest" >/dev/null 2>&1 && exit 0
+done
 
-# -T uploads with PUT; -K reads a config that sets any method; --variable and --expand-* build one
-# only no-value flags may precede T or K, so -XPOST passes; a glued value (-Tbody.json) is caught
-if printf '%s' "$CMD" | grep -Eq '(^|[[:space:]])(-[sSLfkiIvgGjlnNOqRaBp46]*[TK][^[:space:]]*|--upload-file|--config|--variable|--expand-[a-z-]+)([[:space:]=]|$)'; then
-  deny "blocked by block-destructive-airtable: a curl flag that sets or hides the method (-T, -K, --variable, --expand-*). run it yourself if you really mean to."
-fi
-
-# the one POST that destroys: the sync api replaces a synced table's rows with the csv it is sent
-if printf '%s' "$CMD" | grep -Eq '/sync/'; then
-  deny "blocked by block-destructive-airtable: the sync api overwrites a synced table. run it yourself if you really mean to."
-fi
-
-# a method override header turns an allowed POST into anything
-if printf '%s' "$CMD" | grep -Eiq 'method-override'; then
-  deny "blocked by block-destructive-airtable: a method override header against airtable. run it yourself if you really mean to."
-fi
-
-exit 0
+TARGET="$BASE${TABLE:+ $TABLE}"
+deny "$TOOL overwrites data, and no backup of $TARGET under 60 minutes old exists. run the /airbender:backup sidecar first: backup.sh $TARGET"
