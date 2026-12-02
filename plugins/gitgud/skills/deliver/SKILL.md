@@ -160,9 +160,11 @@ body:    $ATOMIC_DESCRIPTION
 ```bash
 git checkout -- <every modified path the drain delivered>
 rm <every path the drain delivered that git did not track>
+git fetch origin main
 git merge --ff-only origin/main
 ```
 - name those paths literally; the drain knows them, and a guess here deletes the wrong file
+- the fetch is required, since the drain commits through the api and never moves `origin/main`
 - the merge is the user's to run, since a protected path inside it is denied to every tool call
 - a bucket whose files no longer exist has already been drained; re-run `/gitgud:deliver` instead
 - IF `--handover` → emit the git and gh commands for each bucket instead, and run nothing
