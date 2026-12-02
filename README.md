@@ -28,19 +28,19 @@ TABLE OF CONTENTS
 ## Features
 > *requires: claude code, bash, curl, git, jq; [MIT License](LICENSE)*
 
-| /operator                    | /gitgud                    | /retardify             | /maintainer                             | hooks                           |
-|------------------------------|----------------------------|------------------------|-----------------------------------------|---------------------------------|
-| [:upstream](#upstream)       | [:audit](#audit)           | [:output](#output)     | [validate-skills](#validate-skills)     | [sessionstart](#sessionstart)   |
-| [:setup](#setup)             | [:issues](#issues)         | [:code](#code)         | [test-skills](#test-skills)             | [stop](#stop)                   |
-| [:settings](#settings)       | [:nightshift](#nightshift) | [:file](#file)         | [export-readme](#export-readme)         | [pretooluse](#pretooluse)       |
-| [:permissions](#permissions) | [:backup](#backup)         | [:docs](#docs)         | [push-release](#push-release)           | [posttooluse](#posttooluse)     |
-| [:scripts](#scripts)         | [:continue](#continue)     | [:research](#research) |                                         | [taskcompleted](#taskcompleted) |
-| [:credentials](#credentials) | [:deliver](#deliver)       | [:graph](#graph)       |                                         |                                 |
-| [:context](#context)         | [:prune](#prune)           | [:plan](#plan)         |                                         |                                 |
-| [:hooks](#hooks)             | [:nuke](#nuke)             | [:guide](#guide)       |                                         |                                 |
-| [:logs](#logs)               | [:rerun](#rerun)           | [:quiz](#quiz)         |                                         |                                 |
-| [:install](#install)         | [:ship](#ship)             | [:review](#review)     |                                         |                                 |
-|                              |                            | [:todo](#todo)         |                                         |                                 |
+| /operator                    | /gitgud                    | /airbender  | /retardify             | /maintainer                             | hooks                           |
+|------------------------------|----------------------------|-------------|------------------------|-----------------------------------------|---------------------------------|
+| [:upstream](#upstream)       | [:audit](#audit)           |             | [:output](#output)     | [validate-skills](#validate-skills)     | [sessionstart](#sessionstart)   |
+| [:setup](#setup)             | [:issues](#issues)         |             | [:code](#code)         | [test-skills](#test-skills)             | [stop](#stop)                   |
+| [:settings](#settings)       | [:nightshift](#nightshift) |             | [:file](#file)         | [export-readme](#export-readme)         | [pretooluse](#pretooluse)       |
+| [:permissions](#permissions) | [:backup](#backup)         |             | [:docs](#docs)         | [push-release](#push-release)           | [posttooluse](#posttooluse)     |
+| [:scripts](#scripts)         | [:continue](#continue)     |             | [:research](#research) |                                         | [taskcompleted](#taskcompleted) |
+| [:credentials](#credentials) | [:deliver](#deliver)       |             | [:graph](#graph)       |                                         |                                 |
+| [:context](#context)         | [:prune](#prune)           |             | [:plan](#plan)         |                                         |                                 |
+| [:hooks](#hooks)             | [:nuke](#nuke)             |             | [:guide](#guide)       |                                         |                                 |
+| [:logs](#logs)               | [:rerun](#rerun)           |             | [:quiz](#quiz)         |                                         |                                 |
+| [:install](#install)         | [:ship](#ship)             |             | [:review](#review)     |                                         |                                 |
+|                              |                            |             | [:todo](#todo)         |                                         |                                 |
 
 ## Issues
 > current known [upstream issues](https://github.com/anthropics/claude-code/issues) and the workarounds applied in this plugin suite (use `/operator:upstream` to refresh report)
@@ -1315,6 +1315,15 @@ disable-model-invocation: true
   - checks branch protection rules to decide whether the trunk push needs a pr first
   - hands back the bump, the push or pr sequence, the production merge, then the release call last
 
+### /airbender
+> guarded airtable work over the `airtable` MCP server; it depends on operator, where the guard lives
+> the server is authorized as the operator machine account, which holds `create` on its bases
+> `block-destructive-airtable.sh` sorts each tool call into one of three tiers before it runs:
+> `never` is denied: any `delete_` tool, `create_base`, `list_secrets` and the automation writers
+> `backed` passes behind a sealed backup under 60 minutes old: `update_`, `publish_`, `revert_action`
+> `free` passes in silence: reads, creates and any tool on no list
+- [handover.sh](plugins/airbender/shared/handover.sh): shared preflight and handover blocks
+
 ### /retardify
 > keeps machine output legible: what a convention is, whether the tree holds to it, and prose you can follow
 > the linters auto-load on a matching source file; the writers turn a conversation into one document
@@ -1952,14 +1961,14 @@ metadata:
 name: push-release
 license: MIT
 compatibility: requires bash, jq, git, curl
-description: bumps the four version files, then hands over the tag and the promotion (saves report to .construct/)
+description: bumps the five version files, then hands over the tag and the promotion (saves report to .construct/)
 argument-hint: "[--help] [--check] [--quick] [--strict] [--patch] [--minor] [--major] [--test]"
 when_to_use: "Cutting a release, promoting main to production, or answering what version this repo ships. Also when ci fails on the version files disagreeing."
 metadata:
   artifact: .construct/maintainer/push-release/
 ---
 ```
-**the version is stored, never derived:** four files say it, and one run moves all four
+**the version is stored, never derived:** five files say it, and one run moves all five
 - `main` is the integration trunk and reaches no user, since the marketplace ref is `production`
 - it reads the trunk's own ruleset, so the emitted steps branch before committing when a pr is required
 - it writes the version lines and nothing else: it never commits, never merges and never pushes

@@ -9,17 +9,17 @@
 # - a merge to `production` is the release, and the bumped version is what fires `/plugin update`
 # - PATCH is the default, because most releases here are fixes to skills that already shipped
 # SOURCE
-# - the three `plugins/*/.claude-plugin/plugin.json` files carry it, and all three must agree
+# - the four `plugins/*/.claude-plugin/plugin.json` files carry it, and all four must agree
 # - `.claude-plugin/marketplace.json` carries its own top-level version, moved by the same run
 # - no marketplace entry carries one: `plugin.json` outranks it, so a drifted pair reads silently
 # - no CHANGELOG is written; the github release generates its notes from the commits
 # RUN
-# - `--check` is the read-only gate: the four files agree and every value parses as semver
+# - `--check` is the read-only gate: the five files agree and every value parses as semver
 # - `--quick` is the same gate under the name every other ci sidecar answers to
 # - `--strict` promotes the warning tier to a failure, which is how ci runs it
-# - `--patch` (the default), `--minor` and `--major` each preflight, write the four, then hand over
+# - `--patch` (the default), `--minor` and `--major` each preflight, write the five, then hand over
 # SIDECAR
-# - read-only apart from the four version lines: it never commits, never merges, and never pushes
+# - read-only apart from the five version lines: it never commits, never merges, and never pushes
 # - the sequence is emitted into the handover block, including the release api call
 # - the write is a `sed` on the version line, never a `jq` render, so the rest of each file survives
 # ARTIFACT
@@ -69,7 +69,7 @@ done
 
 # 3. defined helpers
 
-# every version line in this repo has the same shape, so one reader serves all four files
+# every version line in this repo has the same shape, so one reader serves all five files
 read_version() {
   sed -n 's/^[[:space:]]*"version"[[:space:]]*:[[:space:]]*"\([^"]*\)".*/\1/p' "$1" | head -1
 }
@@ -102,7 +102,7 @@ cd "$ROOT"
 # ==============
 # READ
 # ==============
-# the four files are one version said four times, so disagreement is the first thing measured
+# the five files are one version said five times, so disagreement is the first thing measured
 VERSIONS=""
 FILES=""
 for m in $MANIFESTS "$MARKETPLACE"; do
@@ -268,7 +268,7 @@ printf '\ntrunk gate: %s\n' "$TRUNK_GATE"
 handover_steps() {
 if [ "$TRUNK_GATE" = direct ]; then
 cat <<EOF
-# 1. stage the four version files this run wrote, and nothing else
+# 1. stage the five version files this run wrote, and nothing else
 git add $MANIFESTS $MARKETPLACE
 
 # 2. commit them alone, so the commit says only what it did
@@ -285,7 +285,7 @@ cat <<EOF
 # 1. branch FIRST: the trunk requires a pull request, so a commit on it strands the local trunk
 git switch -c release/$NEXT $TRUNK
 
-# 2. stage and commit the four version files this run wrote, and nothing else
+# 2. stage and commit the five version files this run wrote, and nothing else
 git add $MANIFESTS $MARKETPLACE
 git commit -m "release: $NEXT"
 

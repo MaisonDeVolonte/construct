@@ -2,7 +2,7 @@
 name: push-release
 license: MIT
 compatibility: requires bash, jq, git, curl
-description: bumps the four version files, then hands over the tag and the promotion (saves report to .construct/)
+description: bumps the five version files, then hands over the tag and the promotion (saves report to .construct/)
 argument-hint: "[--help] [--check] [--quick] [--strict] [--patch] [--minor] [--major] [--test]"
 when_to_use: "Cutting a release, promoting main to production, or answering what version this repo ships. Also when ci fails on the version files disagreeing."
 metadata:
@@ -20,17 +20,18 @@ metadata:
 - MINOR is new work a user would notice, and MAJOR is a break in how a skill is invoked
 - the commit count is no longer a version field; `git log` answers that question better
 
-## the four files
-one version said four times, and every one of them ships inside the same install:
+## the five files
+one version said five times, and every one of them ships inside the same install:
 
 - `plugins/operator/.claude-plugin/plugin.json`
 - `plugins/gitgud/.claude-plugin/plugin.json`
+- `plugins/airbender/.claude-plugin/plugin.json`
 - `plugins/retardify/.claude-plugin/plugin.json`
 - `.claude-plugin/marketplace.json`, its own top-level field, never a per-plugin entry
 
 `plugin.json` outranks a marketplace entry's version, so a drifted pair resolves silently to the
 manifest. A value read only when it agrees is worse than an absent one, which is why no entry
-carries the field. The install a user gets is one directory, so all four move together or none do.
+carries the field. The install a user gets is one directory, so all five move together or none do.
 
 ## the branches
 `production` has to stay a fast-forward of the trunk, and the sidecar refuses when it is not:
@@ -43,7 +44,7 @@ carries the field. The install a user gets is one directory, so all four move to
 - the release notes generate from the commits, which is why no CHANGELOG is written here
 
 ## the run
-- `--check` is the read-only gate: the four files agree and every value parses as semver
+- `--check` is the read-only gate: the five files agree and every value parses as semver
 - `--quick` is that same gate under the name every other ci sidecar answers to
 - `--strict` promotes the warning tier to a failure; a plugin the marketplace never lists is one
 - IF `--quick`, STOP after the inline report; `audit_file: none` confirms it, and nothing is appended
@@ -84,7 +85,7 @@ the repo, the trunk and production branches, the release type, the version move,
 > - trunk gate: pull request required, promoting 4 commit(s)
 
 ### files
-the four version files, with the value each held before and after
+the five version files, with the value each held before and after
 
 ### handover
 the emitted sequence, fenced as bash, exactly as the terminal printed it
@@ -96,8 +97,8 @@ the emitted sequence, fenced as bash, exactly as the terminal printed it
   plugin copies, so a drifted one reaches users as the version that fixed nothing
 - RUN `bash .claude/skills/push-release/push-release.sh --check` before claiming a version
 - READ the preflight aborts rather than working around one; each names a way a release half-lands
-- CONFIRM the telemetry table in chat before pasting, since the four files are already written
-- STAGE only those four; a release commit carrying other work buries what the bump was for
+- CONFIRM the telemetry table in chat before pasting, since the five files are already written
+- STAGE only those five; a release commit carrying other work buries what the bump was for
 - PASTE the handover in order, since the tag has to reach origin before the release call resolves
 
 ## Help
