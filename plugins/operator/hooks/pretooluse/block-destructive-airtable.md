@@ -15,5 +15,10 @@ description: sorts each airtable MCP tool call into never, backed or free, so an
 - a new delete tool is denied by its prefix; a destructive tool under a new verb passes as free
 - `--tiers <names>` prints the tier of each name, for `/airbender:permissions`
 - which bases an agent reaches is set in airtable, since the grant mirrors the account's role
-- a server whose name lacks `airtable` passes unseen, and so does a click in a signed-in browser
-- costs one process spawn per airtable tool call, and nothing on any other call
+- a browser or desktop tool is denied when its input names an airtable address, typed or opened
+- a click inside a tab already on airtable carries no address, so it passes unseen
+- so stay signed out of your admin account in any browser profile an agent can drive
+- re-authorize the server only from a profile signed in as the machine account alone
+- after any re-authorization, check the grant's base list on airtable's integrations page
+- a server whose name lacks `airtable` passes unseen
+- costs one process spawn per airtable or browser tool call, and nothing on any other call
