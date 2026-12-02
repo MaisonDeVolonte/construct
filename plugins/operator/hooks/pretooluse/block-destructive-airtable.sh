@@ -11,6 +11,8 @@
 # - never prompts: every verdict is a pass or an exit 2, so bypass mode changes nothing
 # - a backup is a `MANIFEST.json` that `/airbender:backup` seals; this file only reads one
 # - `--tiers <names>` prints the tier of each name, so ci and the skills read the rules from here
+# - a browser or desktop tool is denied when its input names an airtable address
+# - a click inside a tab already on airtable carries no address, so it passes unseen
 # - a server whose name lacks `airtable` never reaches this file; hooks.json decides that
 # - self-contained on purpose: a manual install copies this one file and registers it
 # @see plugins/operator/hooks/hooks.json
@@ -44,8 +46,15 @@ INPUT=$(cat)
 NAME=$(printf '%s' "$INPUT" | jq -r '.tool_name // .toolName // empty' 2>/dev/null) \
   || deny "the hook input is not json, so the call cannot be judged."
 
-# only airtable MCP tools are judged; anything else was matched by mistake and is not this file's
-printf '%s' "$NAME" | grep -Eq '^mcp__.*[Aa]irtable.*__' || exit 0
+# ── BROWSER ─── any string in a browser tool's input counts, whatever its url field is called ───
+if ! printf '%s' "$NAME" | grep -Eq '^mcp__.*[Aa]irtable.*__'; then
+  if printf '%s' "$INPUT" | jq -e '
+    [(.tool_input // .toolInput // {}) | .. | strings] | any(test("airtable\\.com"; "i"))
+  ' >/dev/null 2>&1; then
+    deny "a browser tool may not open or type an airtable address, since no hook sees a click there. open it yourself."
+  fi
+  exit 0
+fi
 
 # the tool is the text after the last double underscore, whatever the server is called
 TOOL="${NAME##*__}"
