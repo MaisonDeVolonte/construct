@@ -2,16 +2,19 @@
   "README.md": [
     "plugins/operator/README.md",
     "plugins/gitgud/README.md",
+    "plugins/airbender/README.md",
     "plugins/retardify/README.md"
   ],
   "### Output Style": [
     "plugins/operator/output-styles/operator.md",
     "plugins/gitgud/output-styles/operator.md",
+    "plugins/airbender/output-styles/operator.md",
     "plugins/retardify/output-styles/operator.md"
   ],
   "### Subagent Style": [
     "plugins/operator/subagent-styles/operator.md",
     "plugins/gitgud/subagent-styles/operator.md",
+    "plugins/airbender/subagent-styles/operator.md",
     "plugins/retardify/subagent-styles/operator.md"
   ],
   "#### Setup": "plugins/operator/skills/setup/SKILL.md",

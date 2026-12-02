@@ -1,0 +1,15 @@
+{
+  "name": "airbender",
+  "description": "Guarded Airtable work over MCP: free reads and creates, backed overwrites, no deletes.",
+  "version": "0.15.0",
+  "dependencies": [
+    "operator"
+  ],
+  "author": {
+    "name": "MaisonDeVolonte",
+    "url": "https://github.com/MaisonDeVolonte"
+  },
+  "homepage": "https://github.com/MaisonDeVolonte/construct",
+  "repository": "https://github.com/MaisonDeVolonte/construct",
+  "license": "MIT"
+}

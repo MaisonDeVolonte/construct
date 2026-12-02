@@ -23,6 +23,15 @@
       "license": "MIT"
     },
     {
+      "name": "airbender", "source": "./plugins/airbender", "category": "workflow",
+      "description": "Guarded Airtable work over MCP: free reads and creates, backed overwrites, no deletes.",
+      "keywords": [ "airtable", "mcp", "backup", "permissions", "guardrails" ],
+      "author": { "name": "MaisonDeVolonte", "url": "https://github.com/MaisonDeVolonte" },
+      "homepage": "https://github.com/MaisonDeVolonte/construct",
+      "repository": "https://github.com/MaisonDeVolonte/construct",
+      "license": "MIT"
+    },
+    {
       "name": "retardify", "source": "./plugins/retardify", "category": "documentation",
       "description": "Keeps machine output legible: conventions, linters, and prose a human can follow.",
       "keywords": [ "linter", "readability", "conventions", "documentation", "code-review", "planning" ],
