@@ -91,6 +91,8 @@ written for:
 - sections run in this order: context, goal, solution, risks, checklist, readiness, notes
 - a completed plan closes with a summary in `notes`; a `## Summary` section breaks that order
 - an unticked box is live work, or an abandoned `~~SKIPPED: <why>~~` that says so outright
+- every box opens on an ID, `S<stage>.<n>` or `D<n>`, so `grep 'S4.3 '` finds one item
+- the `S` keeps `S4.3` distinct from note `#43`, line `plan:234`, and reply item `4.3`
 - a question the plan could not close rides in an `ALERT` fence directly above `## Checklist`
 - it sits there because an open question can invalidate every stage under it, so it is read first
 - rows are numbered 1..n with no gap, and the block is omitted whole when nothing is open
@@ -145,20 +147,23 @@ ALERT: Please answer the following questions to finalize this plan file.
 ## Checklist
 
 ### 1. Stage name
-- [ ] short directives, verb first, one line each (see #4)
-- [ ] point at a note for context rather than explaining inline
-- [ ] no prose, no rationale, no sub-bullets that are really notes
-- [ ] HUMAN: tasks blocking fully agentic work are labelled clearly
-- [ ] ~~SKIPPED: abandoned items are wrapped in tildes, never deleted~~
+- [ ] S1.1 short directives, verb first, one line each (see #4)
+- [ ] S1.2 point at a note for context rather than explaining inline
+- [ ] S1.3 no prose, no rationale, no sub-bullets that are really notes
+- [ ] S1.4 HUMAN: tasks blocking fully agentic work are labelled clearly
+- [ ] S1.5 ~~SKIPPED: abandoned items are wrapped in tildes, never deleted~~
+- [ ] S1.6 each item opens on its ID, `S<stage>.<n>`, restarting at 1 under each stage
+- [ ] S1.7 cite an item as `S1.3`, a note as `#3`, a line as `plan:42`, never a bare `1.3`
+- [ ] S1.8 inserting an item renumbers the items below it in that stage
 
 ### 2. Next stage
-- [ ] stages run in sequence and each ships as its own pr
-- [ ] a stage that touches no files still earns a stage, if it gates the next one
+- [ ] S2.1 stages run in sequence and each ships as its own pr
+- [ ] S2.2 a stage that touches no files still earns a stage, if it gates the next one
 
 ### Deferred Work
 closes the checklist as a wishlist, never a section of its own
-- [ ] a wishlist of findings
-- [ ] that could be added to a future plan (see #5)
+- [ ] D1 a wishlist of findings, each opening on its ID, `D<n>`
+- [ ] D2 that could be added to a future plan (see #5)
   - [ ] derived from the work in this plan
 
 ## Readiness
