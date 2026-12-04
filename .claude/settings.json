@@ -10,7 +10,7 @@
       "allowedDomains": [
         "code.claude.com", "docs.claude.com", "zed.dev",
         "github.com", "api.github.com",
-        "airtable.com", "api.airtable.com",
+        "api.airtable.com",
         "registry.npmjs.org",
         "agentskills.io",
         "fonts.googleapis.com", "fonts.gstatic.com"
@@ -19,7 +19,7 @@
   },
 
   "permissions": {
-    "allow": [],
+    "allow": [ "mcp__airtable__*", "mcp__claude_ai_Airtable__*" ],
 
     "ask": [ "Bash(dangerouslyDisableSandbox:true)" ],
 
@@ -141,7 +141,14 @@
       "Bash(*AIRTABLE_PAT*)",
       "Bash(*find-generic-password*)", "Bash(*find-internet-password*)", "Bash(*dump-keychain*)",
 
-      "mcp__airtable__*", "mcp__claude_ai_Airtable__*",
+      "mcp__airtable__delete_automation", "mcp__airtable__delete_interface", "mcp__airtable__delete_page",
+      "mcp__airtable__delete_records_for_table", "mcp__airtable__delete_skill", "mcp__airtable__delete_table",
+      "mcp__airtable__create_base", "mcp__airtable__list_secrets",
+      "mcp__airtable__create_automation", "mcp__airtable__update_automation", "mcp__airtable__test_automation_webhook_trigger",
+      "mcp__claude_ai_Airtable__delete_automation", "mcp__claude_ai_Airtable__delete_interface", "mcp__claude_ai_Airtable__delete_page",
+      "mcp__claude_ai_Airtable__delete_records_for_table", "mcp__claude_ai_Airtable__delete_skill", "mcp__claude_ai_Airtable__delete_table",
+      "mcp__claude_ai_Airtable__create_base", "mcp__claude_ai_Airtable__list_secrets",
+      "mcp__claude_ai_Airtable__create_automation", "mcp__claude_ai_Airtable__update_automation", "mcp__claude_ai_Airtable__test_automation_webhook_trigger",
 
       "Bash(dropdb *)", "Bash(db:drop*)", "Bash(prisma migrate reset*)",
 
