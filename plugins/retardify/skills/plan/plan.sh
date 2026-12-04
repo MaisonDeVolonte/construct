@@ -320,6 +320,19 @@ plan_closed() {
   grep -qE '^[0-9]{1,}\. CLOSED ' "$1"
 }
 
+# an item's ID, `S<stage>.<n>` or `D<n>`, read from just after its box; empty when it has none
+item_id() {
+  printf '%s' "${1#*] }" | sed -nE 's/^(S[0-9]+\.[0-9]+|D[0-9]+) .*/\1/p'
+}
+
+# an item's text after its box and its ID, so label checks read the same with or without an ID
+item_body() {
+  local body=${1#*] } id
+  id=$(item_id "$1")
+  if [ -n "$id" ]; then body=${body#"$id "}; fi
+  printf '%s' "$body"
+}
+
 # a stage's HUMAN labels, and how many of its items still read as live work; both from one walk
 # a struck item is abandoned and a moved one records where it went, so neither is work to do
 stage_humans() {
@@ -334,7 +347,7 @@ stage_humans() {
       *) continue;;
     esac
     if [ "$current" != "$want" ]; then continue; fi
-    body=${text#*] }
+    body=$(item_body "$text")
     skipped=0
     # the label sits inside the tildes on a skipped item, so the row still sums after a skip
     case "$body" in '~~SKIPPED: '*) body=${body#'~~SKIPPED: '}; skipped=1;; esac
@@ -512,8 +525,43 @@ check_skips() {
       "- [ ] "*|"- [x] "*) ;;
       *) continue;;
     esac
-    body=${text#*] }
+    body=$(item_body "$text")
     check_skip_item "$file" "$lineno" "$text" "$body"
+  done < <(section "$file" Checklist)
+}
+
+# "each item carries `S<stage>.<n>`, or `D<n>` under deferred work", so one item can be cited
+# the number restarts under each stage; a gap or a repeat means a renumber was missed
+# a closed plan is exempt, since its checklist froze before IDs existed
+check_item_ids() {
+  local file=$1 lineno text id stage current=0 prefix want n last=0
+  if plan_closed "$file"; then return; fi
+  while IFS=$'\t' read -r lineno text; do
+    case "$text" in
+      "### Deferred Work") current=D; last=0; continue;;
+      "### "*)
+        stage=$(printf '%s' "$text" | sed -n 's/^### \([0-9]\{1,\}\)\..*/\1/p')
+        current=${stage:-0}
+        last=0
+        continue;;
+      "- [ ] "*|"- [x] "*) ;;
+      *) continue;;
+    esac
+    if [ "$current" = 0 ]; then continue; fi
+    if [ "$current" = D ]; then want="D<n>"; prefix=D; else want="S$current.<n>"; prefix="S$current."; fi
+    id=$(item_id "$text")
+    n=""
+    case "$id" in "$prefix"*) n=${id#"$prefix"};; esac
+    # a bad ID still holds its slot, so the next item is not also blamed for a skip
+    if [ -z "$n" ]; then
+      err "$file" "$lineno" item_id "expected $want after the box, got '${id:-nothing}'"
+      last=$((last + 1))
+      continue
+    fi
+    if [ "$n" -ne $((last + 1)) ]; then
+      warn "$file" "$lineno" item_order "$id follows $prefix$last; IDs skip or repeat in this stage"
+    fi
+    last=$n
   done < <(section "$file" Checklist)
 }
 
@@ -733,6 +781,7 @@ for plan in "${PLANS[@]}"; do
   check_alert    "$plan"
   check_checklist "$plan"
   check_skips    "$plan"
+  check_item_ids "$plan"
   check_readiness "$plan"
   check_notes    "$plan"
   scan_secrets   "$plan"
