@@ -1359,6 +1359,8 @@ disable-model-invocation: true
 - sidecar
   - reads a file path, stdin via `-`, or the transcript's last assistant text with no path given
   - reads the width and line-ceiling caps from `output-styles/operator.md`, falling back to 100/30
+  - grades C2 SOFT up to `WIDTH_TOLERANCE` (10) chars over, and HARD past it
+  - grades C8 SOFT up to `LINES_TOLERANCE` (2) lines over, and HARD past it
   - scans line by line for markup, width, epigram shapes, and an unclosed fence
   - counts whole-reply signals: files with no coordinate, and actions with nothing pasteable
   - exits 1 on any HARD finding, 0 on SOFT-only or a clean reply
