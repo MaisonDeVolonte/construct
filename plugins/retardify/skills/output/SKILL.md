@@ -31,8 +31,8 @@ echo "sidecar exit: $?"
 | `B1` | markup outside a list, table, fence or backtick: bold, italics, emoji, bullets |
 | `B2` | a prose line, past the tolerance a reply gone fully paragraphs, or one fence around it all |
 | `B6` | a banned sentence shape standing in for a plain statement |
-| `C2` | a line wider than the spec's character cap |
-| `C8` | a reply taller than the spec's line ceiling |
+| `C2` | a line wider than the spec's character cap, HARD only past `WIDTH_TOLERANCE` |
+| `C8` | a reply taller than the spec's line ceiling, HARD only past `LINES_TOLERANCE` |
 | `V2` | file names carrying no `path:line` coordinate anywhere in the reply |
 | `F5` | an action handed to the user with nothing fenced or ticked to run |
 | `F1` | a reply that never lands on an action, so the user has to ask for one |
@@ -41,6 +41,8 @@ echo "sidecar exit: $?"
 - a reply with no plain line and `SIGNAL_FLOOR` or more fenced ones is a wrapper, graded HARD `B2`
 - `C10` exempts fenced content, so a wrapper would otherwise leave the sidecar nothing to read
 - `V2` and `F5` are SOFT, so they surface only when a HARD finding is already blocking
+- `C2` is SOFT up to `WIDTH_TOLERANCE` (10) chars over the cap, and HARD past it
+- `C8` is SOFT up to `LINES_TOLERANCE` (2) lines over the ceiling, and HARD past it
 - `F1` is HARD, and a reply shorter than `SIGNAL_FLOOR` lines is exempt from it
 - a reply satisfies `F1` with a final `NUMBERED SIGNAL:` line, or by closing on a fenced block
 - the width and ceiling numbers come from `output-styles/operator.md`, read at run time

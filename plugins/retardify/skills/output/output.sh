@@ -21,6 +21,9 @@
 # - HARD findings block a turn: B1 markup, C2 width, C8 ceiling, F1 closer, and B2 gone to prose
 # - SOFT findings only ride along with a hard one, since one stray prose line is a nit
 # - B2 stays soft until it passes WRAP_TOLERANCE, which is the line between a nit and paragraphs
+# - C2 stays soft up to WIDTH_TOLERANCE chars over the cap, and turns hard past it
+# - C8 stays soft up to LINES_TOLERANCE lines over the ceiling, and turns hard past it
+# - the caps themselves stay as the style states them, so agents still aim at the stated numbers
 # ACTION
 # - V2, F5 and F1 grade what a reply hands back: a coordinate, a command, and a closing action
 # - they are whole-reply counts rather than per-line tests, which is what keeps them quiet
@@ -60,6 +63,9 @@ MAX_LINES=$(sed -n 's/.*\[C8\] reply ceiling:[^0-9]*\([0-9]\{1,\}\).*/\1/p' "$ST
 MAX_LINES=${MAX_LINES:-30}
 # a stray prose line is a nit; four of them is a paragraph, which is the failure worth blocking
 WRAP_TOLERANCE=3
+# a line a few chars over or a reply one line over is a nit; a forced retry costs the user more
+WIDTH_TOLERANCE=10
+LINES_TOLERANCE=2
 
 SOURCE=${1:-}
 
@@ -206,8 +212,11 @@ while IFS= read -r raw; do
     '|'*|'>'*) continue;;
   esac
 
-  if [ ${#raw} -gt "$MAX_WIDTH" ]; then
+  # past the band the line blocks; inside it the overshoot only rides along with a hard finding
+  if [ ${#raw} -gt $((MAX_WIDTH + WIDTH_TOLERANCE)) ]; then
     hard C2 "$LINE" "${#raw} chars against a $MAX_WIDTH cap; cut it, do not wrap it"
+  elif [ ${#raw} -gt "$MAX_WIDTH" ]; then
+    soft C2 "$LINE" "${#raw} chars against a $MAX_WIDTH cap"
   fi
 
 # b6's shapes: an epigram is matchable where "plainly spoken" is not, so name the forms
@@ -239,8 +248,11 @@ if [ "$COUNTED" -eq 0 ] && [ "$FENCED_LINES" -ge "$SIGNAL_FLOOR" ]; then
   hard B2 0 "$FENCED_LINES fenced lines and no plain line; the reply is wrapped in one fence"
 fi
 
-if [ "$COUNTED" -gt "$MAX_LINES" ]; then
+# the same band as C2: a line or two over is a nit, and only past the band does it block
+if [ "$COUNTED" -gt $((MAX_LINES + LINES_TOLERANCE)) ]; then
   hard C8 0 "$COUNTED lines against a $MAX_LINES ceiling; cut, log the rest, cite the log"
+elif [ "$COUNTED" -gt "$MAX_LINES" ]; then
+  soft C8 0 "$COUNTED lines against a $MAX_LINES ceiling"
 fi
 
 # soft findings never block alone, but a reply that has gone fully prose is not a nit any more
