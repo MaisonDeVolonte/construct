@@ -6,6 +6,8 @@
 # - fires when a turn tries to end: grades the last reply through the `/retardify:output` linter
 # - blocks the turn on hard findings, so the reply the user reads is the one that conforms
 # - the blocked reply has already streamed, so the retry restates all of it under a RETRY label
+# - that label is blanked before grading, so the line this gate demands never spends the ceiling
+# - the block names SOFT findings as optional, since splitting a line to fix one adds a line
 # - `.construct/operator/style/off` disables the gate outright; delete the file to re-enable
 # - grades only the reply that ends the turn, which is the transcript's last main-chain message
 # - a transcript still mid-turn is skipped rather than graded, since the reply is not written yet
@@ -74,7 +76,9 @@ HASH=$(printf '%s' "$REPLY_TEXT" | md5 -q 2>/dev/null \
 [ "$SEEN" = "$HASH" ] && exit 0
 
 mkdir -p "$STATE_DIR"
-if FINDINGS=$(printf '%s' "$REPLY_TEXT" | bash "$LINT" - 2>/dev/null); then
+# the RETRY label is blanked rather than deleted, so every finding keeps its line number
+GRADED=$(printf '%s' "$REPLY_TEXT" | sed -E '1s/^1 — RETRY [0-9]+ of [0-9]+:.*$//')
+if FINDINGS=$(printf '%s' "$GRADED" | bash "$LINT" - 2>/dev/null); then
   rm -f "$ATTEMPTS" 2>/dev/null
   exit 0
 fi
@@ -90,6 +94,8 @@ printf '%s' "$HASH" > "$STAMP"
 REASON="this reply broke the output style, and the user has already read it; \
 write the whole corrected reply again, opened by the line \
 '1 — RETRY $COUNT of $ATTEMPT_LIMIT: <what changed>', so the user reads one complete reply; \
+that RETRY line is not counted against the ceiling; \
+fix every HARD finding; a SOFT finding needs no rewrite, and never add a line to fix one; \
 each finding quotes the line it read: $FINDINGS"
 if [ "$COUNT" -ge "$ATTEMPT_LIMIT" ]; then
   REASON="$REASON; that was style block $COUNT of $ATTEMPT_LIMIT, \
