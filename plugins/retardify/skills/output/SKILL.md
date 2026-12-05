@@ -42,7 +42,10 @@ echo "sidecar exit: $?"
 - `C10` exempts fenced content, so a wrapper would otherwise leave the sidecar nothing to read
 - `V2` and `F5` are SOFT, so they surface only when a HARD finding is already blocking
 - `C2` is SOFT up to `WIDTH_TOLERANCE` (10) chars over the cap, and HARD past it
+- `C2` measures a line with its code spans shed, until the raw line passes `SPAN_BACKSTOP` (2) caps
 - `C8` is SOFT up to `LINES_TOLERANCE` (2) lines over the ceiling, and HARD past it
+- `C8` counts neither table rows nor quoted lines, since `C10` exempts both
+- a report with findings also prints `lines: N of CEILING`, the count `C8` graded
 - `F1` is HARD, and a reply shorter than `SIGNAL_FLOOR` lines is exempt from it
 - a reply satisfies `F1` with a final `NUMBERED SIGNAL:` line, or by closing on a fenced block
 - the width and ceiling numbers come from `output-styles/operator.md`, read at run time
@@ -50,7 +53,7 @@ echo "sidecar exit: $?"
 ## Verify
 - RUN `plugins/retardify/skills/output/output.sh <path>` on a saved reply, or pipe one to `-`
 - FIX every HARD finding, since each one blocks a stop-hook turn on its own
-- JUSTIFY or fix every SOFT finding; the sidecar tolerates them, the gate may not
+- FIX a SOFT finding only where the fix adds no line; neither the sidecar nor the gate blocks on one
 - RE-RUN the sidecar after fixing, so the findings you closed are proven closed
 
 ## Help
