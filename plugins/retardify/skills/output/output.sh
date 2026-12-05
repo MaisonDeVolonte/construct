@@ -40,6 +40,10 @@
 # - a fence, a table or a quote may sit indented under a list item, so leading space is shed first
 # - a fence of any language is left alone, text included, since skills hand plans over in one
 # - an inline code span is shed before the markup tests, so `nav__menu__icon` never reads as bold
+# - the width test sheds it too, so a long path in ticks no longer trips C2 on its own
+# - a line past SPAN_BACKSTOP caps is measured raw again, so one huge span still blocks
+# - a table row and a quoted line spend neither the width nor the C8 ceiling
+# - they still count toward SIGNAL_FLOOR, so a reply that is mostly a table still owes its F1 closer
 # - a NUMBERED LABEL holds anything up to its first colon, since F7 calls labels free-form
 # COST
 # - every test is a bash builtin; a fork per line would put 3 subprocesses per line in a stop hook
@@ -66,6 +70,8 @@ WRAP_TOLERANCE=3
 # a line a few chars over or a reply one line over is a nit; a forced retry costs the user more
 WIDTH_TOLERANCE=10
 LINES_TOLERANCE=2
+# a line this many caps wide is measured raw, so one huge code span cannot hide behind the exemption
+SPAN_BACKSTOP=2
 
 SOURCE=${1:-}
 
@@ -153,6 +159,8 @@ EMOJI_WARN=$'\xe2\x9a'
 
 FENCE_LEN=0
 COUNTED=0
+# C8 alone reads this one; COUNTED still feeds the F1 floor and the wrapper test, tables included
+CEILING_LINES=0
 FENCED_LINES=0
 LINE=0
 while IFS= read -r raw; do
@@ -211,12 +219,18 @@ while IFS= read -r raw; do
   case "$text" in
     '|'*|'>'*) continue;;
   esac
+  # raised only past the exemption above, so a table row or a quote never spends the ceiling
+  CEILING_LINES=$((CEILING_LINES + 1))
+
+  # a code span is exempt from the width like any quoted content, until the raw line is far over
+  width=${#plain}
+  if [ ${#raw} -gt $((MAX_WIDTH * SPAN_BACKSTOP)) ]; then width=${#raw}; fi
 
   # past the band the line blocks; inside it the overshoot only rides along with a hard finding
-  if [ ${#raw} -gt $((MAX_WIDTH + WIDTH_TOLERANCE)) ]; then
-    hard C2 "$LINE" "${#raw} chars against a $MAX_WIDTH cap; cut it, do not wrap it"
-  elif [ ${#raw} -gt "$MAX_WIDTH" ]; then
-    soft C2 "$LINE" "${#raw} chars against a $MAX_WIDTH cap"
+  if [ "$width" -gt $((MAX_WIDTH + WIDTH_TOLERANCE)) ]; then
+    hard C2 "$LINE" "$width chars against a $MAX_WIDTH cap; cut it, do not wrap it"
+  elif [ "$width" -gt "$MAX_WIDTH" ]; then
+    soft C2 "$LINE" "$width chars against a $MAX_WIDTH cap"
   fi
 
 # b6's shapes: an epigram is matchable where "plainly spoken" is not, so name the forms
@@ -249,10 +263,10 @@ if [ "$COUNTED" -eq 0 ] && [ "$FENCED_LINES" -ge "$SIGNAL_FLOOR" ]; then
 fi
 
 # the same band as C2: a line or two over is a nit, and only past the band does it block
-if [ "$COUNTED" -gt $((MAX_LINES + LINES_TOLERANCE)) ]; then
-  hard C8 0 "$COUNTED lines against a $MAX_LINES ceiling; cut, log the rest, cite the log"
-elif [ "$COUNTED" -gt "$MAX_LINES" ]; then
-  soft C8 0 "$COUNTED lines against a $MAX_LINES ceiling"
+if [ "$CEILING_LINES" -gt $((MAX_LINES + LINES_TOLERANCE)) ]; then
+  hard C8 0 "$CEILING_LINES lines against a $MAX_LINES ceiling; cut, log the rest, cite the log"
+elif [ "$CEILING_LINES" -gt "$MAX_LINES" ]; then
+  soft C8 0 "$CEILING_LINES lines against a $MAX_LINES ceiling"
 fi
 
 # soft findings never block alone, but a reply that has gone fully prose is not a nit any more
@@ -279,6 +293,8 @@ fi
 
 if [ "$HARD" -eq 0 ] && [ "$SOFT" -eq 0 ]; then exit 0; fi
 
-printf 'hard: %s\nsoft: %s%s\n' "$HARD" "$SOFT" "$FINDINGS"
+# the line count rides on every report, so a rewrite knows how much room the ceiling leaves it
+printf 'hard: %s\nsoft: %s\nlines: %s of %s%s\n' \
+  "$HARD" "$SOFT" "$CEILING_LINES" "$MAX_LINES" "$FINDINGS"
 if [ "$HARD" -gt 0 ]; then exit 1; fi
 exit 0
