@@ -137,6 +137,8 @@ body:    $ATOMIC_DESCRIPTION
 ```
 - the gate is the only author of a handback: a denied bucket is never fought and never retried
 - a HANDBACK bucket prints its git and gh commands, and the drain continues with the next one
+- IF `merge method` reads `auto-merge: true`, that block ends on `gh pr merge --auto --<method>`
+- `<method>` is the same row's merge method, so a handed-back pr merges the way a delivered one does
 - a bucket depending on a handed-back one WAITS for the user's green before it drains
 - each bucket is one call, which writes a branch, a commit, a pull request and arms auto-merge:
 ```bash
@@ -168,6 +170,7 @@ git merge --ff-only origin/main
 - the merge is the user's to run, since a protected path inside it is denied to every tool call
 - a bucket whose files no longer exist has already been drained; re-run `/gitgud:deliver` instead
 - IF `--handover` → emit the git and gh commands for each bucket instead, and run nothing
+  - each block ends on the same `gh pr merge --auto --<method>` line a HANDBACK bucket carries
 - IF `--debug` → drain bucket 1 alone and report what the remaining plan holds
 - IF `--finished` → bucket only finished work, then report every file left behind and why
   - finished means: no `TODO`/`FIXME`/`XXX`/`WIP` added by the change, no commented-out block left
