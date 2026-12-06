@@ -25,7 +25,7 @@
 # - `construct.config.json` at the repo root carries the branch, merge and queue settings
 # - `~/.construct/config.json` carries the identities, since those belong to a person not a repo
 # - a project key wins over a user key, and a missing key falls back to the default named here
-# - `merge_queue: true` means the queue serializes and rebases, so the watch returns immediately
+# - `merge_queue: true` means the queue rebases each pr, so the watch returns once the pr is in it
 # WRITES
 # - every write is a curl call against api.github.com, the one host the mask injects into
 # - the local worktree is never touched: files are read, never staged, moved or reverted
@@ -251,16 +251,25 @@ $body" "$treesha" "$tipsha")" | jq -r '.sha')
     "$branch" "${commitsha:0:7}" "${tipsha:0:7}" "$#"
 }
 
+# the config only says the repo runs a queue; the pr's own entry says whether this pr is in it
+pr_in_queue() {
+  local prnum=$1 owner=${SLUG%%/*} name=${SLUG#*/} query
+  query="query { repository(owner: \"$owner\", name: \"$name\") {"
+  query="$query pullRequest(number: $prnum) { isInMergeQueue } } }"
+  graphql "$query" 2>/dev/null \
+    | jq -e '.data.repository.pullRequest.isInMergeQueue == true' >/dev/null 2>&1
+}
+
 # the check decides whether a pr may merge, so this waits on it first and reports the merge second
-# a merge queue removes that race itself, since it serializes and rebases each pr on the way in
+# a merge queue removes that race itself, but only for a pr it has taken; any other is watched
 cmd_watch() {
   local prnum=$1 tries=${2:-60} pr sha status conclusion merged
   local n=0
-  if [ "$MERGE_QUEUE" = true ]; then
-    printf 'pr: %s\nqueue: enqueued\nmerged: pending\n' "$prnum"
-    return 0
-  fi
   while [ "$n" -lt "$tries" ]; do
+    if [ "$MERGE_QUEUE" = true ] && pr_in_queue "$prnum"; then
+      printf 'pr: %s\nqueue: enqueued\nmerged: pending\n' "$prnum"
+      return 0
+    fi
     pr=$(api GET "/repos/$SLUG/pulls/$prnum")
     merged=$(printf '%s' "$pr" | jq -r '.merged')
     sha=$(printf '%s' "$pr" | jq -r '.head.sha')
