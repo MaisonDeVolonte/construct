@@ -19,6 +19,7 @@
 # - to restore over what's already there, and the edit is stranded inside the stash unseen
 # - unless the local bytes already equal the incoming ones, which a drain leaves behind routinely
 # - that case is graded self-colliding from the compare blob shas, and never blocks the sync
+# - a path deleted on both sides is graded the same way, since the merge and the stash agree on it
 # ARTIFACT
 # - every run, clean or refused, writes one manifest to `.construct/gitgud/continue/`
 # @see plugins/gitgud/skills/continue/SKILL.md, plugins/gitgud/skills/backup/SKILL.md,
@@ -157,9 +158,15 @@ if [ -n "$OVERLAP" ]; then
     [ -n "$path" ] || continue
     INCOMING_BLOB=$(printf '%s' "$COMPARE" \
       | jq -r --arg p "$path" '.files[]? | select(.filename == $p and .status != "removed") | .sha // empty')
+    INCOMING_STATUS=$(printf '%s' "$COMPARE" \
+      | jq -r --arg p "$path" '.files[]? | select(.filename == $p) | .status // empty')
     LOCAL_BLOB=""
     if [ -f "$path" ]; then LOCAL_BLOB=$(git hash-object "$path" 2>/dev/null || true); fi
-    if [ -n "$INCOMING_BLOB" ] && [ "$INCOMING_BLOB" = "$LOCAL_BLOB" ]; then
+    AGREES=no
+    if [ -n "$INCOMING_BLOB" ] && [ "$INCOMING_BLOB" = "$LOCAL_BLOB" ]; then AGREES=yes; fi
+    # a path removed upstream and already gone locally agrees too, since neither side holds bytes
+    if [ "$INCOMING_STATUS" = removed ] && [ ! -e "$path" ] && [ ! -L "$path" ]; then AGREES=yes; fi
+    if [ "$AGREES" = yes ]; then
       BENIGN="$BENIGN$path
 "
     else
