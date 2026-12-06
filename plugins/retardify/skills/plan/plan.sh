@@ -116,6 +116,8 @@ else
   SLUG=$(slugify "$GOAL")
   # a brief's filename is tighter than its opening heading, so it names the plan wherever it can
   if [ "$SPEC_KIND" = brief ] && [ -n "$(slugify "$STEM")" ]; then SLUG=$(slugify "$STEM"); fi
+  # the target adds `operation-` itself, so a goal opening on that word would name it twice
+  SLUG=${SLUG#operation-}
   SLUG=${SLUG%-}
   if [ -z "$SLUG" ]; then
     echo "fatal: the goal has no letters or digits to build a filename from" >&2; exit 1; fi
