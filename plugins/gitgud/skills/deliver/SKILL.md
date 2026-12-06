@@ -28,6 +28,7 @@ echo "sidecar exit: $?"
 - guidance narrows how work groups; it never authorizes running a block or skipping the gate
 - every `issue #n` row is an open issue on origin, and a candidate for a bucket to close
 - IF `open issues` reads `unreadable`, link nothing and say the rows never arrived
+- `commit types` and `commit scopes` → the lists `construct.config.json` allows, or `any` when unset
 - IF the handover block names any prep command, hand it over and WAIT before step 2
 - the preflight measures only, so the tree is still wherever the user left it
 - bucketing against an unsynced trunk drafts commits the user then has to redo
@@ -39,6 +40,9 @@ echo "sidecar exit: $?"
 - analyze changes and group into self-contained atomic `type(scope)` buckets
 - interdependent files needed to pass CI should be grouped together
 - tests are grouped with code they validate, matched via imports, routes, selectors, etc
+- the config wins: IF `commit types` or `commit scopes` lists values, a bucket carries ONLY those
+- `deliver.sh` refuses a title outside a list before it writes, so pick the nearest listed value
+- the two derivations below choose among the listed values, and stand alone when a row reads `any`
 - types (derived from effect on behavior, in order of precedence):
   - `new` → adding a new capability that did not exist before
   - `fix` → editing an existing capability that was not working as expected
@@ -56,12 +60,12 @@ echo "sidecar exit: $?"
 - a title names the subject it acts on in quotes, since the scope carries a class and never a name
 - a title carrying a term the reader must open the file to understand is a rewrite, not a title
 - examples:
-  - correct: `new(skill): generate github issues report and analysis`
+  - correct: `new(skills): generate github issues report and analysis`
   - incorrect: `new(issues): operator issues skill`
-  - correct: `improve(tool): migrate skill frontmatter checks to 'export-readme'`
+  - correct: `improve(tools): migrate skill frontmatter checks to 'export-readme'`
   - incorrect: `improve(check-skills): hand frontmatter rules to export-readme`
-  - correct: `improve(skill): link 'gitgud:deliver' buckets to the issues they close`
-  - incorrect: `improve(skill): carry a closing trailer into each bucket's pr body`
+  - correct: `improve(skills): link 'gitgud:deliver' buckets to the issues they close`
+  - incorrect: `improve(skills): carry a closing trailer into each bucket's pr body`
 
 2. plan EVERY bucket, then STOP and gate on the plan
 - sort the buckets by dependency and prioritize foundational changes

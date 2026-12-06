@@ -80,6 +80,9 @@ AUTHOR_USER=$(cfg .github.author_username)
 AUTHOR_EMAIL=$(cfg .github.author_email)
 COMMITTER_USER=$(cfg .github.committer_username)
 COMMITTER_EMAIL=$(cfg .github.committer_email)
+# the config names the only commit types and scopes a repo accepts; an unset list accepts any
+COMMIT_TYPES=$(cfg '(.github.commit_types // []) | join(" ")')
+COMMIT_SCOPES=$(cfg '(.github.commit_scopes // []) | join(" ")')
 
 # ==============
 # API
@@ -176,6 +179,21 @@ require_no_trailer() {
   [ -z "$hit" ] || die "body file $1 carries a Co-Authored-By trailer at line $hit"
 }
 
+# the config wins over the skill doc, so a title outside its lists is refused before any write
+require_listed_title() {
+  local title=$1 shape='^([a-z]+)\(([^)]+)\): ' type scope
+  if [ -z "$COMMIT_TYPES" ] && [ -z "$COMMIT_SCOPES" ]; then return 0; fi
+  [[ $title =~ $shape ]] || die "commit title is not 'type(scope): title': $title"
+  type=${BASH_REMATCH[1]}
+  scope=${BASH_REMATCH[2]}
+  if [ -n "$COMMIT_TYPES" ] && [[ " $COMMIT_TYPES " != *" $type "* ]]; then
+    die "commit type '$type' is not in commit_types: $COMMIT_TYPES"
+  fi
+  if [ -n "$COMMIT_SCOPES" ] && [[ " $COMMIT_SCOPES " != *" $scope "* ]]; then
+    die "commit scope '$scope' is not in commit_scopes: $COMMIT_SCOPES"
+  fi
+}
+
 # every path in one tree, built on the base commit's tree so untouched files carry through
 tree_of() {
   local basetree=$1; shift
@@ -196,6 +214,7 @@ cmd_bucket() {
   [ $# -gt 0 ] || die "bucket needs at least one path"
   [ -f "$bodyfile" ] || die "no commit body file at $bodyfile"
   require_no_trailer "$bodyfile"
+  require_listed_title "$title"
 
   local basesha basetree treesha commitsha body prnum prid armed=off
   basesha=$(trunk_sha "$base")
@@ -231,6 +250,7 @@ cmd_update() {
   [ $# -gt 0 ] || die "update needs at least one path"
   [ -f "$bodyfile" ] || die "no commit body file at $bodyfile"
   require_no_trailer "$bodyfile"
+  require_listed_title "$title"
 
   local tipsha tiptree treesha commitsha body
   tipsha=$(trunk_sha "$branch")
@@ -459,6 +479,8 @@ telemetry_line "guidance" "${GUIDANCE:-none}"
 # the drain calls this same file back with a subcommand, so the writer is never a separate tool
 telemetry_line "writer" "deliver.sh probe|bucket|update|watch|state (api.github.com)"
 telemetry_line "merge method" "$MERGE_METHOD (auto-merge: $AUTO_MERGE, queue: $MERGE_QUEUE)"
+telemetry_line "commit types" "${COMMIT_TYPES:-any}"
+telemetry_line "commit scopes" "${COMMIT_SCOPES:-any}"
 
 # one row per open issue, so the trigger can offer a link and the user can veto it at the gate
 if [ "$ISSUES_CODE" != 200 ]; then
