@@ -5,8 +5,9 @@
 # @description
 # - fires when a turn tries to end: grades the last reply through the `/retardify:output` linter
 # - blocks the turn on hard findings, so the reply the user reads is the one that conforms
-# - the blocked reply has already streamed, so the retry restates all of it under a RETRY label
-# - that label is blanked before grading, so the line this gate demands never spends the ceiling
+# - the blocked reply has already streamed, so the retry restates all of it under a RETRY banner
+# - the banner is a one-line fence above the reply, so the user can tell one attempt from the next
+# - that fence is blanked before grading, so the banner this gate demands never changes a verdict
 # - the block names SOFT findings as optional, since splitting a line to fix one adds a line
 # - `.construct/operator/style/off` disables the gate outright; delete the file to re-enable
 # - grades only the reply that ends the turn, which is the transcript's last main-chain message
@@ -27,6 +28,10 @@ command -v jq >/dev/null 2>&1 || exit 0
 # blocks allowed in one session before the gate stands down; the count dies with the session, so
 # this bounds a runaway inside one conversation rather than latching across every future one
 ATTEMPT_LIMIT=3
+
+# the banner a retry opens with: a fence holding one RETRY line, then the reply numbered from 1
+FENCE='```'
+RETRY_RE='^RETRY [0-9]+ of [0-9]+:'
 
 STYLE_DIR=".construct/operator/style"
 STYLE_OFF="$STYLE_DIR/off"
@@ -76,8 +81,12 @@ HASH=$(printf '%s' "$REPLY_TEXT" | md5 -q 2>/dev/null \
 [ "$SEEN" = "$HASH" ] && exit 0
 
 mkdir -p "$STATE_DIR"
-# the RETRY label is blanked rather than deleted, so every finding keeps its line number
-GRADED=$(printf '%s' "$REPLY_TEXT" | sed -E '1s/^1 — RETRY [0-9]+ of [0-9]+:.*$//')
+# the banner is blanked, not deleted: findings keep their line numbers and its fence cannot mask F5
+GRADED=$REPLY_TEXT
+{ IFS= read -r HEAD_1; IFS= read -r HEAD_2; IFS= read -r HEAD_3; } <<< "$REPLY_TEXT"
+if [[ $HEAD_1 == "$FENCE"* && $HEAD_2 =~ $RETRY_RE && $HEAD_3 == "$FENCE"* ]]; then
+  GRADED=$(printf '%s' "$REPLY_TEXT" | sed '1,3s/.*//')
+fi
 if FINDINGS=$(printf '%s' "$GRADED" | bash "$LINT" - 2>/dev/null); then
   rm -f "$ATTEMPTS" 2>/dev/null
   exit 0
@@ -91,10 +100,17 @@ printf '%s' "$HASH" > "$STAMP"
 # only the block is withheld here, which is what keeps the stand-down from latching
 [ "$COUNT" -gt "$ATTEMPT_LIMIT" ] && exit 0
 
+# printed whole, so the retry copies the three lines instead of composing a banner of its own
+BANNER="$FENCE
+RETRY $COUNT of $ATTEMPT_LIMIT: <what changed>
+$FENCE"
+
 REASON="this reply broke the output style, and the user has already read it; \
-write the whole corrected reply again, opened by the line \
-'1 — RETRY $COUNT of $ATTEMPT_LIMIT: <what changed>', so the user reads one complete reply; \
-that RETRY line is not counted against the ceiling; \
+write the whole corrected reply again, opened by these three lines exactly:
+$BANNER
+the labels restart at '1 —' on the line after that fence, and RETRY is never a numbered label, \
+so the user can tell one attempt from the next; \
+that fence is not graded and not counted against the ceiling; \
 fix every HARD finding; a SOFT finding needs no rewrite, and never add a line to fix one; \
 each finding quotes the line it read: $FINDINGS"
 if [ "$COUNT" -ge "$ATTEMPT_LIMIT" ]; then
