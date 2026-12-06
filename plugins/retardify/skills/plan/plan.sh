@@ -300,13 +300,14 @@ count_cell() {
 }
 
 # how many checkboxes a numbered stage holds; deferred work is unnumbered, so it counts for none
+# an unnumbered heading reads as `none` rather than 0, since a plan may number its first stage 0
 stage_items() {
-  local file=$1 want=$2 lineno text stage current=0 count=0
+  local file=$1 want=$2 lineno text stage current=none count=0
   while IFS=$'\t' read -r lineno text; do
     case "$text" in
       "### "*)
         stage=$(printf '%s' "$text" | sed -n 's/^### \([0-9]\{1,\}\)\..*/\1/p')
-        current=${stage:-0}
+        current=${stage:-none}
         continue;;
       "- [ ] "*|"- [x] "*)
         if [ "$current" = "$want" ]; then count=$((count + 1)); fi
@@ -338,12 +339,12 @@ item_body() {
 # a stage's HUMAN labels, and how many of its items still read as live work; both from one walk
 # a struck item is abandoned and a moved one records where it went, so neither is work to do
 stage_humans() {
-  local file=$1 want=$2 lineno text stage body current=0 skipped labels=0 live=0
+  local file=$1 want=$2 lineno text stage body current=none skipped labels=0 live=0
   while IFS=$'\t' read -r lineno text; do
     case "$text" in
       "### "*)
         stage=$(printf '%s' "$text" | sed -n 's/^### \([0-9]\{1,\}\)\..*/\1/p')
-        current=${stage:-0}
+        current=${stage:-none}
         continue;;
       "- [ ] "*|"- [x] "*) ;;
       *) continue;;
@@ -484,7 +485,7 @@ check_risks() {
 # one orienting line under a stage header is fine; rationale between items belongs in a note
 # "deferred work closes the checklist", so it is the one unnumbered heading allowed here
 check_checklist() {
-  local file=$1 lineno text stage previous=0 items=0 deferred=0
+  local file=$1 lineno text stage previous='' items=0 deferred=0
   while IFS=$'\t' read -r lineno text; do
     if [ -z "$text" ]; then continue; fi
     case "$text" in
@@ -501,6 +502,9 @@ check_checklist() {
         if [ -z "$stage" ]; then
           err "$file" "$lineno" stage_header "stages are '### <n>. <name>'"
         else
+          # the first stage may be 0 or 1; every later one is the stage before it plus one
+          if [ -z "$previous" ] && [ "$stage" -eq 0 ]; then previous=-1; fi
+          previous=${previous:-0}
           if [ "$stage" -ne $((previous + 1)) ]; then
             warn "$file" "$lineno" stage_order "stage $stage follows $previous; the numbering skips"
           fi
@@ -536,20 +540,20 @@ check_skips() {
 # the number restarts under each stage; a gap or a repeat means a renumber was missed
 # a closed plan is exempt, since its checklist froze before IDs existed
 check_item_ids() {
-  local file=$1 lineno text id stage current=0 prefix want n last=0
+  local file=$1 lineno text id stage current=none prefix want n last=0
   if plan_closed "$file"; then return; fi
   while IFS=$'\t' read -r lineno text; do
     case "$text" in
       "### Deferred Work") current=D; last=0; continue;;
       "### "*)
         stage=$(printf '%s' "$text" | sed -n 's/^### \([0-9]\{1,\}\)\..*/\1/p')
-        current=${stage:-0}
+        current=${stage:-none}
         last=0
         continue;;
       "- [ ] "*|"- [x] "*) ;;
       *) continue;;
     esac
-    if [ "$current" = 0 ]; then continue; fi
+    if [ "$current" = none ]; then continue; fi
     if [ "$current" = D ]; then want="D<n>"; prefix=D; else want="S$current.<n>"; prefix="S$current."; fi
     id=$(item_id "$text")
     n=""
