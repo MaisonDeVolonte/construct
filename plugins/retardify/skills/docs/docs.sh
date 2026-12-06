@@ -65,9 +65,8 @@ if [ ! -f "$SHARED/secrets.sh" ]; then
 UTF8_LOCALE=$(locale -a 2>/dev/null | grep -iE '^(C|en_US)\.(utf-?8)$' | head -n 1 || true)
 if [ -n "$UTF8_LOCALE" ]; then export LC_ALL="$UTF8_LOCALE"; fi
 
-if ! git rev-parse --is-inside-work-tree >/dev/null 2>&1; then
-  echo "fatal: not a git repository" >&2; exit 1; fi
-ROOT=$(git rev-parse --show-toplevel)
+# git only names the root here, so outside a repo the caller's folder stands in for it
+ROOT=$(git rev-parse --show-toplevel 2>/dev/null || pwd)
 CALLER_PWD=$(pwd)
 cd "$ROOT"
 
