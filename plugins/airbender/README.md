@@ -1324,6 +1324,42 @@ disable-model-invocation: true
 > `free` passes in silence: reads, creates and any tool on no list
 - [handover.sh](plugins/airbender/shared/handover.sh): shared preflight and handover blocks
 
+#### Airtable Backup
+```
+/airbender:backup
+```
+```yaml
+---
+name: backup
+model: opus
+effort: high
+license: MIT
+compatibility: requires bash, curl, jq
+description: export one airtable base to a sealed folder before an overwrite (saves backup to .construct/)
+argument-hint: "[--help] <appId> [tblId ...] [--tables <tblId,...>] [--test]"
+disable-model-invocation: true
+metadata:
+  artifact: .construct/airbender/backup/
+---
+```
+**a base copied to disk and sealed:** the guard opens an overwrite only behind one
+- export every row and the full schema of every table, formula text included
+- keep the export out of an agent's context, since curl writes each page straight to disk
+- never changes the base it copies, since every request is a GET
+**what it does:**
+- skill
+  - runs backup.sh, which is the entire skill — no other tool call on a clean run
+  - reports the folder, the tables it holds and when the guard's 60 minute window closes
+  - never opens an exported table file, so its rows stay out of the conversation
+- sidecar
+  - takes a base id, then optional `tbl` ids or `--tables` to narrow a large base
+  - writes one folder per run: `<stamp>-<base-slug>-<appId>`, with two files per table
+  - slugs each name for its path and keeps the id beside it, so a rename breaks nothing
+  - re-reads every table file and checks its row count before anything is sealed
+  - writes `MANIFEST.json` last, with a sha256 per file, so a failed run leaves no manifest
+  - holds rows and schema only: no attachments, views, automations or interfaces
+  - runs in the user's own terminal, since `api.airtable.com` is off the sandbox allow list
+
 ### /retardify
 > keeps machine output legible: what a convention is, whether the tree holds to it, and prose you can follow
 > the linters auto-load on a matching source file; the writers turn a conversation into one document
