@@ -22,11 +22,12 @@ command -v jq >/dev/null 2>&1 || { echo "block-destructive-airtable: jq missing,
 # how long a sealed backup opens the backed tier, in seconds
 FRESH_SECONDS=3600
 
-# the five tools denied by name; every other `never` tool is caught by its `delete_` prefix
+# the six tools denied by name; every other `never` tool is caught by its `delete_` prefix
 tier_of() {
   case "$1" in
     create_base|list_secrets) echo never;;
     create_automation|update_automation|test_automation_webhook_trigger) echo never;;
+    manage_automation_sections) echo never;;
     delete_*) echo never;;
     update_*|publish_*|revert_action) echo backed;;
     *) echo free;;

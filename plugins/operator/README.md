@@ -2146,7 +2146,7 @@ description: sorts each airtable MCP tool call into never, backed or free, so an
 **deletes are denied, overwrites need a fresh backup, everything else passes:** the tool's name is checked
 - depends on no sibling plugin; one self-contained file plus `jq`
 - fires on any MCP tool whose server name holds `airtable`, and never on a Bash call
-- `never` is denied: any `delete_` tool, `create_base`, `list_secrets`, and the three automation tools
+- `never` is denied: any `delete_` tool, `create_base`, `list_secrets`, and the four automation tools
 - `backed` covers any `update_` or `publish_` tool, and `revert_action`
 - a `backed` call passes only when a sealed backup of its base and table is under 60 minutes old
 - `free` passes in silence: reads, creates, and any tool on no list
