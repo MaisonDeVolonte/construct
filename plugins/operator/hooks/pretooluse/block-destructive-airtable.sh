@@ -84,7 +84,7 @@ ROOT="${CLAUDE_PROJECT_DIR:-$(printf '%s' "$INPUT" | jq -r '.cwd // empty')}"
 NOW=$(date +%s)
 
 # any sealed manifest for this base counts, so two tables backed up apart both stay open
-for manifest in "$ROOT"/.construct/airbender/backup/*/"$BASE"/MANIFEST.json; do
+for manifest in "$ROOT"/.construct/airbender/backup/*/MANIFEST.json; do
   [ -f "$manifest" ] || continue
   # a seal time in the future is not trusted, and one past the window is stale
   jq -e --arg base "$BASE" --arg table "$TABLE" --argjson now "$NOW" --argjson fresh "$FRESH_SECONDS" '

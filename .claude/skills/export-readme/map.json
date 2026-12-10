@@ -37,6 +37,7 @@
   "#### Nuke": "plugins/gitgud/skills/nuke/SKILL.md",
   "#### Rerun": "plugins/gitgud/skills/rerun/SKILL.md",
   "#### Ship": "plugins/gitgud/skills/ship/SKILL.md",
+  "#### Airtable Backup": "plugins/airbender/skills/backup/SKILL.md",
   "#### Output": "plugins/retardify/skills/output/SKILL.md",
   "#### Code": "plugins/retardify/skills/code/SKILL.md",
   "#### File": "plugins/retardify/skills/file/SKILL.md",
