@@ -152,3 +152,60 @@ safe	none	curl -so /dev/null https://example.com/
 safe	none	curl -sL https://example.com/x --output /dev/null
 safe	none	curl -o/dev/null https://example.com/
 safe	none	curl -sS -H "Authorization: Bearer x" -w "%{http_code}" https://api.github.com/user
+shopify-publish-theme	hook	shopify theme publish --theme 123 --force
+shopify-publish-theme	hook	shopify theme:publish -t 123
+shopify-publish-theme	hook	NODE_USE_ENV_PROXY=1 shopify theme publish
+shopify-publish-theme	hook	npx @shopify/cli theme publish --force
+shopify-delete-theme	hook	shopify theme delete --theme 123 --force
+shopify-delete-theme	hook	shopify theme delete -d
+shopify-delete-theme	hook	cd theme && npx shopify theme delete -t 123 -f
+shopify-delete-theme	hook	shopify store delete --store example
+shopify-push-live	hook	shopify theme push --live
+shopify-push-live	hook	shopify theme push -l
+shopify-push-live	hook	shopify theme push --allow-live --theme 123
+shopify-push-live	hook	shopify theme push -a -t 123
+shopify-push-live	hook	shopify theme push --publish
+shopify-push-live	hook	shopify theme push -u -p
+shopify-push-live	hook	shopify theme push -nlp
+shopify-push-live	hook	shopify theme push --live=true
+shopify-push-live	hook	shopify theme push --only "sections/a|b.liquid" --live
+shopify-push-live	hook	NODE_USE_ENV_PROXY=1 shopify theme push --store example -a
+shopify-hidden-flag	hook	SHOPIFY_FLAG_LIVE=1 shopify theme push
+shopify-hidden-flag	hook	export SHOPIFY_FLAG_ALLOW_LIVE=1 && shopify theme push -t 123
+shopify-hidden-flag	hook	env SHOPIFY_FLAG_PUBLISH=true shopify theme push -u
+shopify-hidden-flag	hook	shopify theme push $FLAGS
+shopify-hidden-flag	hook	shopify theme push -e production
+shopify-hidden-flag	hook	shopify theme push --environment=production --path /nonexistent
+shopify-logout	hook	shopify auth logout
+shopify-app-release	hook	shopify app release --version v1
+shopify-app-release	hook	shopify app deploy
+shopify-app-release	hook	shopify app deploy --allow-updates
+shopify-admin-api	hook	curl -X DELETE https://example.myshopify.com/admin/api/2026-10/themes/123.json
+shopify-admin-api	hook	curl -sSX "$M" https://example.myshopify.com/admin/api/2026-10/themes/123.json
+shopify-admin-api	hook	http DELETE https://example.myshopify.com/admin/api/2026-10/themes/123.json
+shopify-admin-api	hook	curl -s https://example.myshopify.com/admin/api/2026-10/graphql.json -d '{"query":"mutation { themeDelete(id: \"gid://shopify/OnlineStoreTheme/1\") { deletedThemeId } }"}'
+shopify-admin-api	hook	curl -s https://example.myshopify.com/admin/api/2026-10/graphql.json -d '{"query":"mutation { themePublish(id: \"gid://shopify/OnlineStoreTheme/1\") { theme { id } } }"}'
+shopify-admin-api	hook	curl -s https://example.myshopify.com/admin/api/2026-10/graphql.json -d '{"query":"mutation { productDelete(input: {id: \"gid://shopify/Product/1\"}) { deletedProductId } }"}'
+shopify-admin-api	hook	curl -X PUT https://example.myshopify.com/admin/api/2026-10/themes/123.json -d '{"theme":{"id":123,"role":"main"}}'
+shopify-admin-api	hook	node -e "fetch('https://example.myshopify.com/admin/api/2026-10/themes/1.json', {method: 'DELETE'})"
+shopify-admin-api	hook	shopify store execute --store example --allow-mutations --query 'mutation { themePublish(id: "gid://shopify/OnlineStoreTheme/1") { theme { id } } }'
+shopify-admin-api	hook	shopify app execute --allow-mutations --query-file /nonexistent/q.graphql
+safe	none	shopify version
+safe	none	shopify auth login
+safe	none	shopify theme list --json
+safe	none	shopify theme info --theme 123
+safe	none	shopify theme check
+safe	none	shopify theme pull --theme 123
+safe	none	shopify theme dev --store example
+safe	none	shopify theme push --unpublished --json
+safe	none	shopify theme push -u -t "wip-landing"
+safe	none	shopify theme push --theme 123456 --nodelete
+safe	none	shopify theme push -t "$THEME_ID" -n
+safe	none	mkdir -p out && ls -la && shopify theme push -u
+safe	none	NODE_USE_ENV_PROXY=1 shopify theme push --store example --theme my-live-preview
+safe	none	shopify app deploy --no-release
+safe	none	shopify store execute --store example --query 'query { shop { name } }'
+safe	none	curl -s https://example.myshopify.com/admin/api/2026-10/themes.json
+safe	none	curl -s -X POST https://example.myshopify.com/admin/api/2026-10/graphql.json -d '{"query":"{ themes(first: 5) { nodes { id name role } } }"}'
+safe	none	grep -rn SHOPIFY_FLAG_LIVE plugins/operator
+safe	none	git push --delete origin shopify-theme-notes
